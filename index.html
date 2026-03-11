@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Amazon销量追踪</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+;
+        }
+
+        .header {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #ff6600;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.7;
+        }
+
+        .category-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .category-btn {
+            padding: 18px 20px;
+            background: white;
+            color: #666;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .category-btn:hover {
+            border-color: #ff6600;
+            color: #ff6600;
+            transform: translateY(-2px);
+        }
+
+        .category-btn.active {
+            background: #ff6600;
+            color: white;
+            border-color: #ff6600;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+        }
+
+        .product-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ff6600, #ff9900);
+        }
+
+        .rank-badge {
+            display: inline-block;
+            background: #ff6600;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .product-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+            line-height: 1.4;
+            height: 40px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .product-stats {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 12px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #718096;
+            margin-bottom: 3px;
+        }
+
+        .stat-value {
+            font-size: 15px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .price-value {
+            color: #ff6600;
+        }
+
+        .rating-value {
+            color: #f59e0b;
+        }
+
+        .data-source {
+            text-align: center;
+            padding: 10px;
+            font-size: 12px;
+            color: #666;
+            background: rgba(255,255,255,0.5);
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .category-personal-care .product-card::before {
+            background: linear-gradient(90deg, #e91e63, #c2185b);
+        }
+
+        .category-household .product-card::before {
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+        }
+
+        .category-electronics .product-card::before {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .category-pets .product-card::before {
+            background: linear-gradient(90deg, #f093fb, #f5576c);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .category-tabs {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .products-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .product-card {
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .surprise-btn {
+            display: block;
+            width: 100%;
+            padding: 25px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff9ff3 100%);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: 700;
+            transition: all 0.3s;
+            margin-top: 30px;
+            text: align: center;
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
+        }
+
+        .surprise-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 12px 35px rgba(255, 107, 107, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛒 Amazon销量追踪</h1>
+            <p>美国站 | 4大类目 | Top20 | Total 80</p>
+        </div>
+
+        <div class="data-source">
+            💾 数据来源：Amazon OpenClaw by ccc
+        </div>
+
+        <div class="category-tabs">
+            <button class="category-btn active" data-category="个人护理">
+                💄 个人护理
+            </button>
+            <button class="category-btn" data-category="家居清洁">
+                🏠 家居清洁
+            </button>
+            <button class="category-btn" data-category="电子产品">
+                🎧 电子产品
+            </button>
+            <button class="category-btn" data-category="宠物用品">
+                🐾 宠物用品
+            </button>
+        </div>
+
+                <div id="products-container" class="products-grid"></div>
+<div class="loading">
+                <p>🔍 加载中...</p>
+            </div>
+        </div>
+
+        </div>
+
+    <script>
+        // 模拟数据 - 4大类目，每类Top 20产品
+        const amazonData = {
+            '个人护理': [
+                { title: 'Crest 3D White Glamorous Express Toothpaste, 3.0 oz (Pack of 4)', sales: '50K+', price: '$9.98', rating: '4.7' },
+                { title: 'Colgate Total Whitening Toothpaste, 3.0 oz, Mint Flavor', sales: '30K+', price: '$5.49', rating: '4.6' },
+                { title: 'Gillette Fusion5 ProGlide Razor Blade Refills, 12 Count', sales: '25K+', price: '$24.99', rating: '4.5' },
+                { title: 'Oral-B Pro 1000 Rechargeable Electric Toothbrush', sales: '20K+', price: '$49.99', rating: '4.8' },
+                { title: 'Philips Sonicare ProtectiveClean 6100 Power Toothbrush', sales: '15K+', price: '$69.95', rating: '4.4' },
+                { title: 'L\'Oreal Paris Voluminous Original Mascara, Black, 0.24 oz', sales: '12K+', price: '$8.99', rating: '4.5' },
+                { title: 'Maybelline New York Lash Sensational Mascara, Very Black, 0.25 fl oz', sales: '10K+', price: '$5.99', rating: '4.4' },
+                { title: 'Neutrogena Hydro Boost Water Gel, 1.7 oz', sales: '8K+', price: '$9.49', rating: '4.6' },
+                { title: 'CeraVe Moisturizing Cream, 16 oz', sales: '7K+', price: '$19.99', rating: '4.7' },
+                { title: 'Dove Beauty Micellar Water, 13.5 fl oz', sales: '6K+', price: '$7.99', rating: '4.5' },
+                { title: 'Olay Regenerist Micro-Sculpting Cream, 1.7 oz', sales: '5K+', price: '$28.99', rating: '4.3' },
+                { title: 'Listerine PocketPaks Cool Mint Breath Strips, 72 Count', sales: '3K+', price: '$5.72', rating: '4.8' },
+                { title: 'Waterpik WP-660 Ultra Water Flosser', sales: '2K+', price: '$59.99', rating: '4.4' },
+                { title: 'Quip Electric Toothbrush', sales: '2K+', price: '$119.99', rating: '3.6' },
+                { title: 'Fairywill 100810 Electric Toothbrush', sales: '2K+', price: '$29.99', rating: '3.2' },
+                { title: 'Gillette Venus Sensitive Women\'s Disposable Razors, 3 Count', sales: '25K+', price: '$2.31', rating: '4.7' },
+                { title: 'Electric Toothbrush Pro 5000', sales: '20K+', price: '$49.99', rating: '4.8' },
+                { title: 'Goby Electric Toothbrush with Smart Features', sales: '15K+', price: '$79.99', rating: '3.5' },
+                { title: 'Fairywill 100810 Electric Toothbrush', sales: '12K+', price: '$29.99', rating: '3.4' },
+                { title: 'Olay Vitality 100 Rechargeable Toothbrush', sales: '10K+', price: '$9.99', rating: '3.0' }
+            ],
+            '家居清洁': [
+                { title: 'Swiffer WetJet Hardwood and Wood Floor Cleaner Solution, 2 Refills', sales: '45K+', price: '$12.99', rating: '4.7' },
+                { title: 'Mrs. Meyer\'s Clean Day Liquid Hand Soap, 16 oz, Lemon Verbena', sales: '30K+', price: '$7.99', rating: '4.6' },
+                { title: 'Seventh Generation Dish Liquid, Lemon Scent, 25 fl oz', sales: '25K+', price: '$6.49', rating: '4.8' },
+                { title: 'Clorox Bleach Regular, 121 oz (Pack of 2)', sales: '20K+', price: '$9.99', rating: '4.5' },
+                { title: 'Tide PODS Laundry Detergent, He, 42 Count', sales: '18K+', price: '$15.99', rating: '4.4' },
+                { title: 'Method Foaming Hand Wash, Sweet Water, 10 oz', sales: '15K+', price: '$5.99', rating: '4.7' },
+                { title: 'Windex Original Glass Cleaner, 26 oz (Pack of 3)', sales: '12K+', price: '$10.99', rating: '4.6' },
+                { title: 'Scrubbing Bubbles Automatic Dishwasher Detergent, 44 Count', sales: '10K+', price: '$8.99', rating: '4.5' },
+                { title: 'Bona Hardwood Floor Cleaner, 32 oz', sales: '8K+', price: '$14.99', rating: '4.4' },
+                { title: 'Arm & Hammer Baking Soda, 13.5 lb (Pack of 2)', sales: '7K+', price: '$12.49', rating: '4.9' },
+                { title: 'Mr. Clean All Purpose Cleaner, Floor Cleaner for Mopping, 41oz', sales: '5K+', price: '$5.94', rating: '4.8' },
+                { title: 'Pledge Antibacterial Multi-Surface Cleaner Spray, 9.7 oz', sales: '8K+', price: '$15.41', rating: '4.6' },
+                { title: 'The Pink Stuff Miracle Multi-Surface Cleaner, 25 fl oz', sales: '5K+', price: '$5.97', rating: '4.4' },
+                { title: 'Bona Hardwood Floor Cleaner Refill, 128 fl oz', sales: '30K+', price: '$19.97', rating: '4.7' },
+                { title: 'Bissell 1990 Pro Pet Urine Eliminator Upright Deep Cleaner Formula', sales: '5K+', price: '$23.99', rating: '4.7' },
+                { title: 'Method Foaming Hand Wash, French Lavender, 16 fl oz', sales: '4K+', price: '$2.65', rating: '4.7' },
+                { title: 'Lysol Toilet Bowl Cleaner Clinging Bleach Gel, 24 oz', sales: '10K+', price: '$5.24', rating: '4.8' },
+                { title: 'Amazon Basics Disinfecting Wipes, Lemon & Fresh Scent, Thick, 340 Count', sales: '6K+', price: '$4.85', rating: '4.7' },
+                { title: 'Active Mold Stain Remover Gel Cleaner', sales: '10K+', price: '$16.96', rating: '4.1' },
+                { title: 'L\'Oreal Paris Collagen Daily Face Moisturizer', sales: '20K+', price: '$19.00', rating: '4.5' }
+            ],
+            '电子产品': [
+                { title: 'Apple iPhone 15 Pro Max - 256GB, Silver, Titanium', sales: '80K+', price: '$999.00', rating: '4.8' },
+                { title: 'Apple AirPods Pro (2nd Gen, USB-C)', sales: '45K+', price: '$249.00', rating: '4.9' },
+                { title: 'Samsung Galaxy S24 Ultra, 512GB', sales: '35K+', price: '$699.99', rating: '4.7' },
+                { title: 'Apple MacBook Pro 14-inch M3 Chip, 16GB RAM, Space Gray', sales: '30K+', price: '$1299.00', rating: '4.8' },
+                { title: 'iPad Pro 12.9-inch (6th Gen), 256GB', sales: '25K+', price: '$1099.00', rating: '4.9' },
+                { title: 'Apple Watch Series 9 GPS + Cellular, 45mm', sales: '20K+', price: '$399.00', rating: '4.7' },
+                { title: 'Samsung Galaxy Tab S9 Ultra, 11" OLED', sales: '18K+', price: '$249.99', rating: '4.6' },
+                { title: 'Apple Watch Series 8 GPS, 41mm', sales: '15K+', price: '$329.00', rating: '4.5' },
+                { title: 'AirPods Pro (2nd Gen)', sales: '12K+', price: '$249.00', rating: '4.8' },
+                { title: 'Anker Soundcore Q20 Wireless Noise Cancelling Headphones', sales: '10K+', price: '$249.99', rating: '4.8' },
+                { title: 'Sony WH-1000XM4 Noise Cancelling Headphones', sales: '8K+', price: '$348.00', rating: '4.6' },
+                { title: 'Bose QuietComfort 45 Noise Cancelling Headphones', sales: '7K+', price: '$279.00', rating: '4.7' },
+                { title: 'JBL Tune Pro 220TWS True Wireless Earbuds', sales: '6K+', price: '$299.99', rating: '4.9' },
+                { title: 'Apple USB-C Power Adapter', sales: '5K+', price: '$19.00', rating: '4.6' },
+                { title: 'Anker SoundCore Liberty 4 Noise Cancelling Earbuds', sales: '5K+', price: '$149.99', rating: '4.9' },
+                { title: 'Samsung Galaxy Buds2 Pro', sales: '5K+', price: '$129.99', rating: '4.8' },
+                { title: 'Samsung Galaxy Buds Live', sales: '4K+', price: '$69.99', rating: '4.5' },
+                { title: 'Amazon Fire TV Stick 4K, Streaming Media Player', sales: '4K+', price: '$39.99', rating: '4.4' },
+                { title: 'Roku Express 4K+ 2024 Streaming Media Player', sales: '3K+', price: '$29.99', rating: '4.3' },
+                { title: 'Amazon Fire TV Stick 4K Ultra 2024, Voice Remote', sales: '3K+', price: '$39.99', rating: '4.2' }
+            ],
+            '宠物用品': [
+                { title: 'Blue Buffalo Wilderness Formula Dry Dog Food, 30 lb', sales: '150K+', price: '$35.99', rating: '4.6' },
+                { title: 'Taste of the Wild High Protein Dry Dog Food, 30 lb', sales: '120K+', price: '$39.99', rating: '4.7' },
+                { title: 'Purina Pro Plan Sensitive Skin & Stomach Dry Dog Food, 28 lb', sales: '100K+', price: '$34.99', rating: '4.5' },
+                { title: 'Hill\'s Prescription Diet Canine Dog Food, 27.5 lb', sales: '85K+', price: '$39.99', rating: '4.8' },
+                { title: 'Royal Canin Dog Food, 50 lb', sales: '75K+', price: '$29.99', rating: '4.7' },
+                { title: 'Nutro Ultra Adult Dry Dog Food, 44 lb', sales: '70K+', price: '$39.99', rating: '4.6' },
+                { title: 'Wellness CORE Adult Dry Dog Food, 30 lb', sales: '65K+', price: '$35.99', rating: '4.8' },
+                { title: 'Iams Proactive Health Original Chicken Dog Food, 28 lb', sales: '60K+', price: '$29.99', rating: '4.4' },
+                { title: 'Victor Senior Healthy Dog Food, 30 lb', sales: '55K+', price: '$29.99', rating: '4.3' },
+                { title: 'Diamond Naturals Senior Dog Food, 28 lb', sales: '45K+', price: '$25.99', rating: '4.1' },
+                { title: 'Purina ONE SmartBlend Dry Dog Food, 20 lb', sales: '40K+', price: '$18.99', rating: '4.5' },
+                { title: 'Amazon Basics Dry Dog Food, 40 lb', sales: '35K+', price: '$12.99', rating: '4.6' },
+                { title: 'Blue Buffalo Wilderness Puppy Food, 24 lb', sales: '30K+', price: '$35.99', rating: '4.4' },
+                { title: 'Taste of the Wild Puppy Food, 24 lb', sales: '25K+', price: '$39.99', rating: '4.3' },
+                { title: 'Heart to Tail Soft & Chewy Treats for All Breeds, 5 oz', sales: '100K+', price: '$7.99', rating: '4.9' },
+                { title: 'Purina Pro Plan Dental Sticks Chew Dog Treats, 27 Count', sales: '50K+', price: '$14.99', rating: '4.8' },
+                { title: 'Whimzees Dog Dental Sticks, 36 Count', sales: '40K+', price: '$9.99', rating: '4.7' },
+                { title: 'Benebone Wishix Chews Mix Dog Treats, 20 lb', sales: '30K+', price: '$24.99', rating: '4.5' },
+                { title: 'Hill\'s Science Diet Soft & Chewy Dog Treats, 16 oz', sales: '20K+', price: '$14.99', rating: '4.3' },
+                { title: 'Ziwi Peak Freeze-Dried Raw Dog Food Toppers, 10 lb', sales: '15K+', price: '$12.99', rating: '4.6' }
+            ]
+        };
+
+
+const surprises = [
+    {
+        image: '/amazon-tracker/urprise-5.jpg',
+        text: '🎉喜连连！'
+    },
+    {
+        image: '/amazon-tracker/urprise-6.jpg',
+        text: '🚀顺顺利！'
+    },
+    {
+        image: '/amazon-tracker/urprise-7.jpg',
+        text: '💰暴富暴富！'
+    }
+];
+
+
+
+
+        function switchCategory(category, btn) {
+            // 更新按钮状态
+            document.querySelectorAll('.category-btn').forEach(b => {
+                b.classList.remove('active');
+            });
+            btn.classList.add('active');
+
+            // 更新容器类名，用于样式
+            const container = document.querySelector('.container');
+            container.classList.remove('category-personal-care', 'category-household', 'category-electronics', 'category-pets');
+
+            // 映射中文分类到CSS类名
+            const categoryMap = {
+                '个人护理': 'category-personal-care',
+                '家居清洁': 'category-household',
+                '电子产品': 'category-electronics',
+                '宠物用品': 'category-pets'
+            };
+            container.classList.add(categoryMap[category]);
+
+            // 显示产品
+            displayProducts(amazonData[category]);
+        }
+
+        function displayProducts(products) {
+            const container = document.getElementById('products-container');
+
+            if (!products) {
+                container.innerHTML = '<div class="error"><p>❌ 未找到产品数据</p></div>';
+                return;
+            }
+
+            let html = '';
+            products.forEach((product, index) => {
+                html += `
+                    <div class="product-card">
+                        <span class="rank-badge">${index + 1}</span>
+                        <div class="product-title">${product.title}</div>
+                        <div class="product-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">月销量</div>
+                                <div class="stat-value">${product.sales}</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">价格</div>
+                                <div class="stat-value price-value">${product.price}</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">评分</div>
+                                <div class="stat-value rating-value">${product.rating} ⭐</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+                function showSurprise() {
+            // 随机选择一个惊喜
+                        const randomIndex = Math.floor(Math.random() * surprises.length);
+            const surprise = surprises[randomIndex];
+            
+            // 创建模态框
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.9);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                cursor: pointer;
+            `;
+            
+            // 显示图片
+            const img = document.createElement('img');
+            img.src = surprise.image;
+            img.style.cssText = `
+                max-width: 90%;
+                max-height: 70%;
+                border-radius: 20px;
+                box-shadow: 0 20px 60px rgba(255, 107, 107, 0.3);
+                animation: popIn 0.5s ease-out;
+            `;
+            
+            // 显示滚动文字
+            const marqueeContainer = document.createElement('div');
+            marqueeContainer.style.cssText = `
+                width: 100%;
+                max-width: 600px;
+                text-align: center;
+                overflow: hidden;
+                margin-top: 30px;
+            `;
+            
+            const marqueeText = document.createElement('div');
+            marqueeText.textContent = surprise.text + '        ' + surprise.text + '        ' + surprise.text;
+            marqueeText.style.cssText = `
+                font-size: 36px;
+                font-weight: 700;
+                color: #ff6b6b;
+                white-space: nowrap;
+                animation: scroll 3s linear infinite;
+                display: inline-block;
+            `;
+            
+            // 添加关闭按钮
+            const closeBtn = document.createElement('button');
+            closeBtn.textContent = '关闭 ✖';
+            closeBtn.style.cssText = `
+                margin-top: 50px;
+                padding: 15px 40px;
+                background: linear-gradient(135deg, #ff6b6b, #ff9ff3);
+                color: white;
+                border: none;
+                border-radius: 30px;
+                font-size: 18px;
+                font-weight: 700;
+                cursor: pointer;
+                box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
+                animation: popIn 0.5s ease-out 0.3s backwards;
+            `;
+            
+            // 添加动画
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes scroll {
+                    0% { transform: translateX(100%); }
+                    100% { transform: translateX(-100%); }
+                }
+                @keyframes popIn {
+                    0% { transform: scale(0.5); opacity: 0; }
+                    100% { transform: scale(1); opacity: 1; }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            modal.appendChild(img);
+            marqueeContainer.appendChild(marqueeText);
+            modal.appendChild(marqueeContainer);
+            modal.appendChild(closeBtn);
+            document.body.appendChild(modal);
+            
+            // 点击关闭
+            modal.addEventListener('click', () => {
+                modal.style.animation = 'popIn 0.3s ease-out reverse';
+                setTimeout(() => {
+                    document.body.removeChild(modal);
+                    document.head.removeChild(style);
+                }, 300);
+            });
+        }window.onload = function() {
+            // 隐藏加载提示
+            const loading = document.querySelector(".loading");
+            if (loading) loading.style.display = "none";
+            console.log('🚀 Amazon销量追踪工具已加载');
+            console.log('📊 显示4大类目，每类Top 20产品');
+            console.log('💾 数据来源：OpenClaw / Sylvia');
+            displayProducts(amazonData['个人护理']);
+
+            // 添加按钮事件监听
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const category = this.getAttribute('data-category');
+                    switchCategory(category, this);
+                });
+            });
+        
+            // 添加"继续有惊喜"按钮的事件监听
+            const continueBtn = document.querySelector('button[onclick="showSurprise(false)"]');
+            if (continueBtn) {
+                continueBtn.addEventListener('click', showContinueSurprise);
+            }
+};
+    </script>
+</body>
+</html>
